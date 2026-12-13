@@ -13,16 +13,18 @@ pub struct PreferenceLp {
 
 impl PreferenceLp {
     pub fn new(dim: usize) -> Result<PreferenceLp> {
-        let mut path = std::env::current_exe().unwrap();
-        path.pop();
-        path.push("lp_preference");
+        let exe = std::env::current_exe().unwrap();
+        let exe_dir = exe.parent().unwrap();
 
-        // In case we run tests, we run from the deps directory...
-        if !path.exists() {
-            path.pop();
-            path.pop();
-            path.push("lp_preference");
-        }
+        // Normally lp_preference sits next to the current executable. Test
+        // executables live somewhere below the target directory (e.g.
+        // target/debug/deps/ or target/debug/build/<pkg>/<hash>/out/), so
+        // search all ancestors.
+        let path = exe_dir
+            .ancestors()
+            .map(|dir| dir.join("lp_preference"))
+            .find(|p| p.is_file())
+            .unwrap_or_else(|| exe_dir.join("lp_preference"));
 
         let lp = Command::new(&path)
             .arg(dim.to_string())
